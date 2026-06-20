@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Agente Particular - Fundo do Mar Animado</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <script src="https://aka.ms/csspeech/jsbrowserpackageraw"></script>
+
+  <style>
+    /* ============================================================
+       VARIÁVEIS E BASE (Tema: Fundo do Mar & Verde-Água)
+    ============================================================ */
+    :root {
+      --bg-gradient:  linear-gradient(180deg, #4ea8de 0%, #0077b6 30%, #03045e 100%); /* Degradê da superfície ao fundo */
+      --card-bg:      rgba(255, 255, 255, 0.88); /* Efeito translúcido (vidro) */
+      --accent:       #00f5d4; /* Verde-água/Neon bioluminescente */
+      --accent-dark:  #00b4d8; 
+      --danger:       #ff4d6d;
+      --success:      #00f5d4; 
+      --muted:        #52796f; 
+      --border:       #90e0ef; 
+      --text:         #03045e; 
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6rem 1rem 2rem 1rem; /* Espaço no topo para o barco não cobrir o card */
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ============================================================
+       ANIMAÇÕES DO FUNDO DO MAR (CSS PURO)
+    ============================================================ */
+    
+    /* Barco na superfície */
+    .barco {
+      position: absolute;
+      top: 20px;
+      left: -100px;
+      font-size: 3rem;
+      user-select: none;
+      animation: navegar 25s linear infinite, balancar 3s ease-in-out infinite;
+      z-index: 1;
+    }
+
+    /* Peixes nadando */
+    .peixe-dir {
+      position: absolute;
+      bottom: 15%;
+      left: -50px;
+      font-size: 1.8rem;
+      user-select: none;
+      animation: nadar-direita 18s linear infinite;
+      opacity: 0.7;
+      z-index: 1;
+    }
+
+    .peixe-esq {
+      position: absolute;
+      bottom: 30%;
+      right: -50px;
+      font-size: 1.5rem;
+      user-select: none;
+      animation: nadar-esquerda 22s linear infinite;
+      opacity: 0.6;
+      z-index: 1;
+    }
+
+    /* Keyframes */
+    @keyframes navegar {
+      0% { left: -100px; }
+      100% { left: 100vw; }
+    }
+
+    @keyframes balancar {
+      0%, 100% { transform: translateY(0) rotate(0deg); }
+      50% { transform: translateY(-5px) rotate(3deg); }
+    }
+
+    @keyframes nadar-direita {
+      0% { left: -50px; transform: scaleY(1); }
+      100% { left: 100vw; transform: scaleY(1); }
+    }
+
+    @keyframes nadar-esquerda {
+      0% { right: -50px; transform: scaleX(1); }
+      100% { right: 100vw; transform: scaleX(1); }
+    }
+
+    /* ============================================================
+       CARD PRINCIPAL (Com isolamento de Z-Index para ficar sobre os peixes)
+    ============================================================ */
+    .speech-card {
+      background: var(--card-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-radius: 24px;
+      box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3), 0 0 30px rgba(0, 245, 212, 0.15);
+      padding: 2.5rem 2.75rem;
+      width: 100%;
+      max-width: 680px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-top: 6px solid var(--accent);
+      position: relative;
+      z-index: 10; /* Garante que o card fique na frente das animações */
+    }
+
+    /* ============================================================
+       CABEÇALHO
+    ============================================================ */
+    .card-header-custom {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .card-title {
+      font-family: 'Space Mono', monospace;
+      font-size: 1.65rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.5px;
+    }
+
+    .card-subtitle {
+      font-size: .875rem;
+      color: var(--muted);
+      margin-top: .35rem;
+    }
+
+    /* ============================================================
+       INDICADOR DE STATUS
+    ============================================================ */
+    .status-wrapper {
+      display: flex;
+      align-items: center;
+      gap: .65rem;
+      background: #edf7f5;
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: .5rem 1.1rem;
+      width: fit-content;
+      margin: 0 auto 1.75rem;
+      transition: background .3s;
+    }
+
+    .status-wrapper.listening {
+      background: #e0fbfc;
+      border-color: var(--accent);
+    }
+
+    .status-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #94a3b8;
+      flex-shrink: 0;
+      transition: background .3s;
+    }
+
+    .status-dot.listening {
+      background: var(--success);
+      animation: pulse-dot 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(0, 245, 212, 0.6); }
+      50%       { box-shadow: 0 0 0 7px rgba(0, 245, 212, 0); }
+    }
+
+    .status-text {
+      font-family: 'Space Mono', monospace;
+      font-size: .8rem;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: .5px;
+      transition: color .3s;
+    }
+
+    .status-text.listening { color: var(--text); }
+
+    /* ============================================================
+       CONFIGURAÇÃO
+    ============================================================ */
+    .config-section {
+      background: rgba(144, 224, 239, 0.2);
+      border: 1px dashed var(--accent-dark);
+      border-radius: 12px;
+      padding: 1.1rem 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .config-section label {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--text);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: .35rem;
+      display: block;
+    }
+
+    .config-section input {
+      font-family: 'Space Mono', monospace;
+      font-size: .82rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      padding: .45rem .75rem;
+      width: 100%;
+      color: var(--text);
+      background: #fff;
+      transition: border-color .2s, box-shadow .2s;
+    }
+
+    .config-section input:focus {
+      outline: none;
+      border-color: var(--accent-dark);
+      box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.2);
+    }
+
+    /* ============================================================
+       TEXTAREA
+    ============================================================ */
+    .textarea-wrapper {
+      position: relative;
+      margin-bottom: 1.5rem;
+    }
+
+    .textarea-label {
+      font-size: .78rem;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      margin-bottom: .45rem;
+    }
+
+    #textoReconhecido {
+      font-family: 'DM Sans', sans-serif;
+      font-size: .95rem;
+      line-height: 1.65;
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 1rem 1.15rem;
+      resize: vertical;
+      width: 100%;
+      min-height: 180px;
+      background: rgba(255, 255, 255, 0.75);
+      transition: border-color .25s, box-shadow .25s;
+    }
+
+    #textoReconhecido:focus {
+      outline: none;
+      border-color: var(--accent-dark);
+      box-shadow: 0 0 0 3px rgba(0, 180, 216, 0.15);
+      background: #fff;
+    }
+
+    #textoReconhecido.listening-active {
+      border-color: var(--accent);
+      background: rgba(224, 251, 252, 0.6);
+    }
+
+    .char-count {
+      position: absolute;
+      bottom: .55rem;
+      right: .85rem;
+      font-size: .72rem;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    /* ============================================================
+       BOTÕES
+    ============================================================ */
+    .btn-speech {
+      font-family: 'Space Mono', monospace;
+      font-size: .82rem;
+      font-weight: 700;
+      letter-spacing: .5px;
+      padding: .7rem 1.6rem;
+      border-radius: 50px;
+      border: none;
+      cursor: pointer;
+      transition: transform .15s, box-shadow .2s, opacity .2s;
+    }
+
+    .btn-speech:active:not(:disabled) { transform: scale(.97); }
+
+    .btn-start {
+      background: var(--accent-dark);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(0, 119, 182, 0.3);
+    }
+
+    .btn-start:hover:not(:disabled) {
+      background: #0077b6;
+      box-shadow: 0 6px 18px rgba(0, 119, 182, 0.45);
+    }
+
+    .btn-stop {
+      background: #fff;
+      color: var(--danger);
+      border: 2px solid var(--danger);
+      box-shadow: 0 2px 8px rgba(217,43,58,.1);
+    }
+
+    .btn-stop:hover:not(:disabled) {
+      background: var(--danger);
+      color: #fff;
+      box-shadow: 0 4px 14px rgba(217,43,58,.3);
+    }
+
+    .btn-speech:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+      box-shadow: none;
+    }
+
+    .btn-clear {
+      font-family: 'Space Mono', monospace;
+      font-size: .75rem;
+      color: var(--muted);
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: .4rem .8rem;
+      border-radius: 8px;
+      transition: background .2s, color .2s;
+    }
+
+    .btn-clear:hover { background: rgba(144, 224, 239, 0.2); color: var(--text); }
+
+    @media (max-width: 480px) {
+      .speech-card { padding: 1.75rem 1.25rem; }
+      .card-title  { font-size: 1.3rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="barco">⛵</div>
+  <div class="peixe-dir">🐟</div>
+  <div class="peixe-dir" style="bottom: 8%; animation-duration: 25s; animation-delay: 4s;">🐠</div>
+  <div class="peixe-esq">🦈</div>
+  <div class="peixe-esq" style="bottom: 45%; animation-duration: 15s; animation-delay: 2s;">🐙</div>
+
+  <div class="speech-card">
+
+    <div class="card-header-custom">
+      <div class="card-title">💻 Olá, Sou Seu Agente 💻 Particular!!!</div>
+      <div class="card-subtitle">Reconhecimento de voz contínuo · Português (pt-BR)</div>
+    </div>
+
+    <div id="alertaErro" class="alert alert-danger" role="alert" style="display: none;"></div>
+
+    <div class="config-section">
+      <div class="row g-2">
+        <div class="col-12 col-sm-7">
+          <label for="inputKey">🔑 Subscription Key</label>
+          <input
+            type="password"
+            id="inputKey"
+            placeholder="Cole sua chave do Azure aqui"
+            autocomplete="off"
+          />
+        </div>
+        <div class="col-12 col-sm-5">
+          <label for="inputRegion">🌍 Região</label>
+          <input
+            type="text"
+            id="inputRegion"
+            placeholder="ex: eastus, brazilsouth"
+            value=""
+          />
+        </div>
+      </div>
+    </div>
+
+    <div class="status-wrapper" id="statusWrapper">
+      <div class="status-dot" id="statusDot"></div>
+      <span class="status-text" id="statusTexto">Parado</span>
+    </div>
+
+    <div class="textarea-wrapper">
+      <div class="textarea-label">📝 Texto reconhecido</div>
+      <textarea
+        id="textoReconhecido"
+        readonly
+        placeholder="O texto reconhecido aparecerá aqui…"
+      ></textarea>
+      <span class="char-count" id="charCount">0 chars</span>
+    </div>
+
+    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+      <div class="d-flex gap-2">
+        <button class="btn-speech btn-start" id="btnIniciar" onclick="iniciarReconhecimento()">
+          ▶ Iniciar
+        </button>
+        <button class="btn-speech btn-stop" id="btnParar" onclick="pararReconhecimento()" disabled>
+          ■ Parar
+        </button>
+      </div>
+      <button class="btn-clear" onclick="limparTexto()" title="Limpar texto">
+        🗑 Limpar
+      </button>
+    </div>
+
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+  <script>
+    const SUBSCRIPTION_KEY_PADRAO = "";   
+    const SERVICE_REGION_PADRAO   = "";   
+
+    let reconhecedor  = null;   
+    let textoFinal    = "";     
+    let textoParcial  = "";     
+    let estaEscutando = false;
+
+    const textarea      = document.getElementById("textoReconhecido");
+    const statusDot     = document.getElementById("statusDot");
+    const statusTexto   = document.getElementById("statusTexto");
+    const statusWrapper = document.getElementById("statusWrapper");
+    const btnIniciar    = document.getElementById("btnIniciar");
+    const btnParar      = document.getElementById("btnParar");
+    const charCount     = document.getElementById("charCount");
+    const alertaErro    = document.getElementById("alertaErro");
+
+    function atualizarContador(texto) {
+      charCount.textContent = texto.length + " chars";
+    }
+
+    function renderizarTexto() {
+      const exibir = textoFinal
+        + (textoParcial ? "\n[…] " + textoParcial : "");
+      textarea.value = exibir;
+      atualizarContador(exibir);
+      textarea.scrollTop = textarea.scrollHeight; 
+    }
+
+    function activarStatusEscutando() {
+      statusDot.classList.add("listening");
+      statusTexto.classList.add("listening");
+      statusWrapper.classList.add("listening");
+      statusTexto.textContent = "Escutando...";
+      textarea.classList.add("listening-active");
+    }
+
+    function restaurarStatusParado() {
+      statusDot.classList.remove("listening");
+      statusTexto.classList.remove("listening");
+      statusWrapper.classList.remove("listening");
+      statusTexto.textContent = "Parado";
+      textarea.classList.remove("listening-active");
+    }
+
+    function mostrarErro(msg) {
+      alertaErro.textContent = msg;
+      alertaErro.style.display = "block";
+    }
+
+    function ocultarErro() {
+      alertaErro.style.display = "none";
+      alertaErro.textContent   = "";
+    }
+
+    function limparTexto() {
+      textoFinal   = "";
+      textoParcial = "";
+      renderizarTexto();
+    }
+
+    function iniciarReconhecimento() {
+      ocultarErro();
+
+      const chave  = document.getElementById("inputKey").value.trim()
+                     || SUBSCRIPTION_KEY_PADRAO;
+      const regiao = document.getElementById("inputRegion").value.trim()
+                     || SERVICE_REGION_PADRAO;
+
+      if (!chave || !regiao) {
+        mostrarErro("⚠️ Preencha a Subscription Key e a Região antes de iniciar.");
+        return;
+      }
+
+      limparTexto();
+
+      const speechConfig = SpeechSDK.SpeechConfig.fromSubscription(chave, regiao);
+      speechConfig.speechRecognitionLanguage = "pt-BR";
+      const audioConfig = SpeechSDK.AudioConfig.fromDefaultMicrophoneInput();
+      reconhecedor = new SpeechSDK.SpeechRecognizer(speechConfig, audioConfig);
+
+      reconhecedor.recognizing = (sender, evento) => {
+        textoParcial = evento.result.text;   
+        renderizarTexto();                   
+      };
+
+      reconhecedor.recognized = (sender, evento) => {
+        if (
+          evento.result.reason === SpeechSDK.ResultReason.RecognizedSpeech &&
+          evento.result.text.trim() !== ""
+        ) {
+          textoFinal  += (textoFinal ? " " : "") + evento.result.text.trim();
+          textoParcial = "";     
+          renderizarTexto();
+        }
+      };
+
+      reconhecedor.canceled = (sender, evento) => {
+        const motivo = evento.reason === SpeechSDK.CancellationReason.Error
+          ? `Erro: ${evento.errorDetails}`
+          : "Reconhecimento cancelado.";
+        mostrarErro("❌ " + motivo);
+        pararReconhecimento();
+      };
+
+      reconhecedor.sessionStopped = () => {
+        restaurarStatusParado();
+        estaEscutando = false;
+      };
+
+      reconhecedor.startContinuousRecognitionAsync(
+        () => {
+          estaEscutando = true;
+          activarStatusEscutando();
+          btnIniciar.disabled = true;
+          btnParar.disabled   = false;
+        },
+        (erro) => {
+          mostrarErro("❌ Não foi possível iniciar o reconhecimento: " + erro);
+        }
+      );
+    }
+
+    function pararReconhecimento() {
+      if (!reconhecedor) return;
+
+      reconhecedor.stopContinuousRecognitionAsync(
+        () => {
+          estaEscutando       = false;
+          textoParcial        = "";    
+          renderizarTexto();
+          restaurarStatusParado();
+          btnIniciar.disabled = false;
+          btnParar.disabled   = true;
+          reconhecedor.close();
+          reconhecedor = null;
+        },
+        (erro) => {
+          mostrarErro("⚠️ Erro ao parar o reconhecimento: " + erro);
+        }
+      );
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      if (SUBSCRIPTION_KEY_PADRAO)
+        document.getElementById("inputKey").value = SUBSCRIPTION_KEY_PADRAO;
+      if (SERVICE_REGION_PADRAO)
+        document.getElementById("inputRegion").value = SERVICE_REGION_PADRAO;
+    });
+  </script>
+</body>
+</html>
